@@ -9,6 +9,10 @@ Type=simple
 User=arduino
 WorkingDirectory=/home/arduino
 Environment=HOME=/home/arduino
+NoNewPrivileges=yes
+ProtectSystem=strict
+ReadWritePaths=/home/arduino
+PrivateTmp=yes
 ExecStart=/bin/sh /home/arduino/run-phone-vu-tunnel.sh
 Restart=always
 RestartSec=5

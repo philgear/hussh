@@ -132,6 +132,30 @@ class SecurityHardeningTests(unittest.TestCase):
         self.assertNotRegex(tunnel_sh, re.compile(r"^\s*\.\s+[\"']?\$ENV_FILE", re.MULTILINE))
         self.assertNotIn("--token", tunnel_sh)
         self.assertIn("TUNNEL_TOKEN=", tunnel_sh)
+        self.assertIn('FORWARD_SUBDOMAIN=${HUSSH_FORWARD_SUBDOMAIN:-live}', tunnel_sh)
+        self.assertIn('--subdomain "$FORWARD_SUBDOMAIN"', tunnel_sh)
+
+    def test_tunnel_systemd_unit_is_sandboxed(self):
+        unit = (ROOT / "startup" / "phone-vu-tunnel.service").read_text(encoding="utf-8")
+        for directive in ("NoNewPrivileges=yes", "ProtectSystem=strict", "PrivateTmp=yes"):
+            self.assertIn(directive, unit)
+
+    def test_gradient_ai_clamps_threshold_and_sanitizes_output(self):
+        spec = importlib.util.spec_from_file_location("gradient_ai", ROOT / "python" / "gradient_ai.py")
+        gradient_ai = importlib.util.module_from_spec(spec)
+        spec.loader.exec_module(gradient_ai)
+
+        self.assertEqual(gradient_ai.sanitize_ai_response({"adaptive_threshold": 999}, "m")["adaptive_threshold"], 85)
+        self.assertEqual(gradient_ai.sanitize_ai_response({"adaptive_threshold": -10}, "m")["adaptive_threshold"], 65)
+        self.assertEqual(gradient_ai.sanitize_ai_response({"adaptive_threshold": True}, "m")["adaptive_threshold"], 75)
+        self.assertEqual(gradient_ai.sanitize_ai_response({"adaptive_threshold": "99"}, "m")["adaptive_threshold"], 75)
+        sanitized = gradient_ai.sanitize_ai_response(
+            {"status": "Calm\x00\nroom", "recommendation": "Keep\tgoing", "adaptive_threshold": 74.6},
+            "test-model",
+        )
+        self.assertEqual(sanitized["status"], "Calmroom")
+        self.assertEqual(sanitized["adaptive_threshold"], 75)
+        self.assertEqual(sanitized["model"], "test-model")
 
 
 if __name__ == "__main__":

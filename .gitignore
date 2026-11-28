@@ -11,6 +11,7 @@ assets/demo-url.txt*
 id_ed25519*
 known_hosts*
 
-# Sandboxing descriptor & Firebase cache (local host tooling)
+# Sandboxing descriptor & local Firebase project bindings (keep personal/LLC project IDs out of team git)
 .sandbox.json
 .firebase/
+.firebaserc

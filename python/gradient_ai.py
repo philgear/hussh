@@ -19,6 +19,38 @@ Return valid JSON only with keys:
 "adaptive_threshold": integer between 65 and 85
 """
 
+MIN_ADAPTIVE_THRESHOLD = 65
+MAX_ADAPTIVE_THRESHOLD = 85
+DEFAULT_ADAPTIVE_THRESHOLD = 75
+
+
+def _sanitize_text(value, fallback: str, max_len: int = 200) -> str:
+    if not isinstance(value, str):
+        return fallback
+    cleaned = "".join(ch for ch in value if ch.isprintable()).strip()[:max_len]
+    return cleaned or fallback
+
+
+def _clamp_threshold(value) -> int:
+    if isinstance(value, bool) or not isinstance(value, (int, float)):
+        return DEFAULT_ADAPTIVE_THRESHOLD
+    if value != value:  # NaN check
+        return DEFAULT_ADAPTIVE_THRESHOLD
+    return max(MIN_ADAPTIVE_THRESHOLD, min(MAX_ADAPTIVE_THRESHOLD, int(round(value))))
+
+
+def sanitize_ai_response(parsed: object, model: str) -> dict:
+    """Validate and clamp untrusted model JSON output before applying to room controls."""
+    if not isinstance(parsed, dict):
+        parsed = {}
+    return {
+        "status": _sanitize_text(parsed.get("status"), "Sound floor monitored."),
+        "recommendation": _sanitize_text(parsed.get("recommendation"), "Keep collaboration balanced."),
+        "adaptive_threshold": _clamp_threshold(parsed.get("adaptive_threshold")),
+        "model": model,
+    }
+
+
 def analyze_room_telemetry(snapshot: dict, recent_spikes: int = 0) -> dict:
     """Send aggregated acoustic summary to DigitalOcean Gradient open-weight model."""
     if not DO_GRADIENT_API_KEY:
@@ -75,8 +107,7 @@ def analyze_room_telemetry(snapshot: dict, recent_spikes: int = 0) -> dict:
             data = json.loads(resp.read().decode("utf-8"))
             content = data["choices"][0]["message"]["content"]
             parsed = json.loads(content)
-            parsed["model"] = MODEL_NAME
-            return parsed
+            return sanitize_ai_response(parsed, MODEL_NAME)
     except Exception as exc:
         return {
             "status": "Sound floor monitored.",

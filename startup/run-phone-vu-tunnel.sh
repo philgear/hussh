@@ -26,6 +26,10 @@ fi
 if [ -z "${PORKBUN_API_KEY:-}" ]; then
   PORKBUN_API_KEY=$(load_env_var PORKBUN_API_KEY)
 fi
+if [ -z "${HUSSH_FORWARD_SUBDOMAIN:-}" ]; then
+  HUSSH_FORWARD_SUBDOMAIN=$(load_env_var HUSSH_FORWARD_SUBDOMAIN)
+fi
+FORWARD_SUBDOMAIN=${HUSSH_FORWARD_SUBDOMAIN:-live}
 
 rm -f "$APP/assets/demo-url.txt"
 install -m 600 /dev/null "$LOG"
@@ -75,7 +79,7 @@ while kill -0 "$tunnel_pid" 2>/dev/null; do
     chmod 644 "$APP/assets/demo-url.txt.tmp"
     mv "$APP/assets/demo-url.txt.tmp" "$APP/assets/demo-url.txt"
     if [ -z "$FIXED_URL" ] && [ "$published_porkbun" != "$link" ] && [ -n "${PORKBUN_API_KEY:-}" ] && [ -f "$APP/scripts/porkbun-dns.py" ]; then
-      if python3 "$APP/scripts/porkbun-dns.py" set-forward --target "$link" >> "$LOG" 2>&1; then
+      if python3 "$APP/scripts/porkbun-dns.py" set-forward --subdomain "$FORWARD_SUBDOMAIN" --target "$link" >> "$LOG" 2>&1; then
         published_porkbun=$link
       fi
     fi
