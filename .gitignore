@@ -11,5 +11,6 @@ assets/demo-url.txt*
 id_ed25519*
 known_hosts*
 
-# Sandboxing descriptor (local host tooling)
+# Sandboxing descriptor & Firebase cache (local host tooling)
 .sandbox.json
+.firebase/
