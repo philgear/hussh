@@ -72,7 +72,7 @@ while kill -0 "$tunnel_pid" 2>/dev/null; do
     sleep 5
     continue
   fi
-  if [ -n "$link" ] && curl --fail --silent --max-time 5 -- "$link/" -o /dev/null; then
+  if [ -n "$link" ] && curl --fail --silent --max-time 5 -o /dev/null -- "$link/"; then
     failures=0
     ready=1
     printf '%s\n' "$link" > "$APP/assets/demo-url.txt.tmp"
